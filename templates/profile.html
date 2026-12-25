@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div id="topbar">
+    <div id="searchBox">
+        <input id="searchHolder" placeholder="Find user">
+        <button onclick="searchUser()">Search</button>
+        <div id="searchResults" onClick="openProfile(username)"></div>
+    </div>
+    <div id="userPanel">
+        <a id="profileLink" href="{{ url_for('profile', username=myself.username) }}">
+            <img id="userAvatar" src="{{ myself.avatar }}">
+            <span id="username">{{ myself.username }}</span>
+        </a>
+        <button id="logoutBtn" onclick="logout()">
+            Logout
+        </button>
+    </div>
+</div>
+<div id="profile">
+    <img id="avatar">
+
+    <h2 id="displayName"></h2>
+
+    <div id="username2"></div>
+    <p id="about"></p>
+
+    <button id="editBtn" style="display:none;">
+        Edit profile
+    </button>
+</div>
+<script src="{{ url_for('static', filename='profile.js') }}"></script>
+
+</body>
+</html>

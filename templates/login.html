@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='login_style.css') }}">
+</head>
+<body>
+
+<div id="loginContainer">
+    <h2 id="loginHeader">Login</h2>
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <div id="errorBox" style="color:red; margin-top:10px;min-height:20px;display:none"></div>
+    <button onclick="login()">Login</button>
+    <button onclick="register()">Register</button>
+</div>
+<script>
+const API = "";
+
+document.getElementById("password").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        login();
+    }
+});
+
+const errorBox = document.getElementById("errorBox");
+
+async function login() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch(API + "/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        credentials: "include",
+        body: JSON.stringify({ username, password }),
+    });
+
+    const data = await res.json();
+    console.log(data);
+    if (res.ok) {
+        errorBox.style.display = "none";
+        window.location.href = "/";
+        return;
+    }
+    errorBox.style.display = "block";
+    errorBox.textContent = data.message;
+}
+
+async function register() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch(API + "/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        credentials: "include",
+        body: JSON.stringify({ username, password }),
+    });
+
+    const data = await res.json();
+    console.log(data);
+    if (res.ok) {
+        errorBox.style.display = "none";
+        window.location.href = "/";
+    } else {
+        errorBox.style.display = "block";
+        errorBox.textContent = data.error;
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Alum</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div id="topbar">
+    <div id="searchBox">
+        <input id="searchHolder" placeholder="Find user">
+        <button onclick="searchUser()">Search</button>
+        <div id="searchResults" onClick="openProfile(username)"></div>
+    </div>
+    <div id="userPanel">
+        <a id="profileLink" href="{{ url_for('profile', username=myself.username) }}">
+            <img id="userAvatar" src="{{ myself.avatar }}">
+            <span id="username">{{ myself.username }}</span>
+        </a>
+        <button id="logoutBtn" onclick="logout()">
+            Logout
+        </button>
+    </div>
+</div>
+<div id="app">
+    <div id="chatScreen" class="appContentScreen">
+        <div id="chatListHeader">
+
+            <h3>Chats</h3>
+
+            <button onclick="showCreateGroup()">
+                +
+            </button>
+        </div>
+
+        <div id="chatList"></div>
+    </div>
+
+    <div id="chat">
+        <div id="messagesScreen" class="appContentScreen" style="display:none;">
+            <div id="chatHeader">
+                <img src="/static/icons/ico-back.svg" class="chatHeaderButton" id="chatHeaderBackButton" onclick=backToChats() alt="Back">
+                <div id="chatHeaderContent" onClick="openChatInfo()">
+                    <img id="chatAvatar" src="" alt="Chat avatar">
+                    <div id="chatHeaderTextContent">
+                        <div id="chatTitle"></div>
+                        <div id="chatInfo"></div>
+                    </div>
+                </div>
+                <img src="/static/icons/ico-plus.svg" class="chatHeaderButton" id="chatHeaderAddButton" onclick=addMember() alt="Add member">
+            </div>
+
+        <div id="messages"></div>
+        <div id="messagesInputArea">
+            <input id="messageInput" placeholder="Message">
+            <img src="/static/icons/ico-send.svg" class="messageInputAreaButton" onclick=sendMessage() alt="Send message">
+        </div>
+        </div>
+    </div>
+
+    <div id="chatInfoScreen" class="appContentScreen" style="display:none;">
+        <div id="chatInfoScreenHeader">
+            <img src="/static/icons/ico-back.svg" class="chatHeaderButton" id="chatInfoHeaderBackButton" onclick=backToMsgScreen() alt="Back">
+            <div id="chatInfoHeaderContent">
+                <img id="chatInfoScreenAvatar" src="/static/avatars/default.png" alt="Chat avatar">
+                <div id="chatName">placeholder</div>
+                <div id="membersCount">placeholder</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="groupModal" style="display: none">
+    <h3>Create public chat</h3>
+    <input id="groupTitle" placeholder="Group title">
+    <button onclick="createGroup()">Create group</button>
+    <button onclick="closeGroupModal()">Abort</button>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js">
+</script>
+<script src="{{ url_for('static', filename='app.js') }}">
+</script>
+</body>
+</html>
