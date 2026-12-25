@@ -1,3 +1,30 @@
+// УЯЗВИМОСТЬ (XSS): имена, названия чатов и тексты сообщений вставлялись через
+// innerHTML, поэтому чужой HTML/JS выполнялся в браузере собеседника.
+// ИСПРАВЛЕНО: элементы создаются через el(), текст задаётся только через textContent.
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function messageElement(msg) {
+    if (msg.type !== "message") {
+        const div = el("div", "systemMessageDiv");
+        div.append(el("span", "chatSysMsg", msg.text));
+        return div;
+    }
+    const div = el("div", "messageDiv");
+    const img = el("img", "msgUserAvatar");
+    img.src = msg.avatar;
+    const content = el("div", "msgContentDiv");
+    const top = el("div", "msgTopDiv");
+    top.append(el("span", "msgSenderName", msg.sender), el("span", "msgTime", msg.timestamp));
+    content.append(top, el("span", "msgContent", msg.text));
+    div.append(img, content);
+    return div;
+}
+
 const socket = io({
     withCredentials: true,
 });
@@ -57,18 +84,15 @@ async function loadChats() {
 
         }
 
-        div.innerHTML = `
-            <img class="chatAvatar" src="${chat.avatar}">
-            <div class="chatContent">
-                <span class="chatListChatTitle">${chat.name}</span>
-                <div class="lastMessageRow">
-                    <small class="lastMessage">
-                    <span class="messageSender">${chat.sender || ""}:</span> 
-                    ${chat.last_message || ""}</small>
-                    <small class="lastMessageTime">${timeAgo(chat.timestamp)}</small>
-                </div>
-            </div>
-                `
+        const img = el("img", "chatAvatar");
+        img.src = chat.avatar;
+        const content = el("div", "chatContent");
+        const row = el("div", "lastMessageRow");
+        const last = el("small", "lastMessage");
+        last.append(el("span", "messageSender", `${chat.sender || ""}:`), ` ${chat.last_message || ""}`);
+        row.append(last, el("small", "lastMessageTime", timeAgo(chat.timestamp)));
+        content.append(el("span", "chatListChatTitle", chat.name), row);
+        div.append(img, content);
 
         div.onclick = () => openChat(chat.chat_id);
         container.appendChild(div);
@@ -133,28 +157,7 @@ async function loadMessages() {
     const container = document.getElementById("messages");
     container.innerHTML = "";
 
-    data.forEach(msg => {
-        const div = document.createElement("div");
-        if (msg.type === "message") {
-            div.className = "messageDiv";
-            div.innerHTML = `
-                <img src="${msg.avatar}" class=msgUserAvatar>
-                <div class="msgContentDiv">
-                    <div class="msgTopDiv">
-                        <span class="msgSenderName">${msg.sender}</span>
-                        <span class="msgTime">${msg.timestamp}</span>
-                    </div>
-                <span class="msgContent">${msg.text}</span>
-                </div>
-`
-            }
-        else {
-            div.className = "systemMessageDiv";
-            div.innerHTML = `
-            <span class="chatSysMsg">${msg.text}</span>`
-        }
-        container.appendChild(div);
-    });
+    data.forEach(msg => container.appendChild(messageElement(msg)));  // см. XSS выше
 
     container.scrollTop = container.scrollHeight;
 }
@@ -178,7 +181,9 @@ async function searchUser() {
         div.style.cursor = "pointer";
         div.style.padding = "5px";
 
-        div.onclick = () => openProfile(u.id);
+        // ОШИБКА: открывался /profile/<id>, а маршрут ждёт имя, и начать личный чат было нельзя.
+        // ИСПРАВЛЕНО: клик открывает чат с пользователем.
+        div.onclick = () => createChat(u.id);
 
         container.appendChild(div);
     })
@@ -193,6 +198,7 @@ async function createChat(userId) {
     });
 
     const data = await res.json();
+    if (!res.ok) return;
 
     openChat(data.chat_id);
     loadChats();
@@ -233,13 +239,13 @@ async function loadChatInfo() {
         credentials: "include",
     });
     const chat = await res.json();
-    document.getElementById("chatTitle").innerHTML =
-        `<span id="chatTitleText">${chat.title}</span>`
-    document.getElementById("chatAvatar").setAttribute("src", chat.avatar)
-    document.getElementById("chatInfo").innerHTML =
-        chat.is_group
-            ? `<span id="chatInfoText"> ${chat.members} members </span>`
-            : `<span id="chatInfoText">placeholder</span>`;
+    const title = el("span", "", chat.title);  // см. XSS выше
+    title.id = "chatTitleText";
+    document.getElementById("chatTitle").replaceChildren(title);
+    document.getElementById("chatAvatar").setAttribute("src", chat.avatar);
+    const info = el("span", "", chat.is_group ? `${chat.members} members` : "placeholder");
+    info.id = "chatInfoText";
+    document.getElementById("chatInfo").replaceChildren(info);
 }
 
 async function openChatInfo() {
@@ -295,25 +301,7 @@ socket.on("new_message", (msg) => {
 
     const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 30;
 
-    const div = document.createElement("div");
-    if (msg.type === "message") {
-        div.className = "messageDiv";
-        div.innerHTML = `
-            <img src="${msg.avatar}" class=msgUserAvatar>
-            <div class="msgContentDiv">
-                <div class="msgTopDiv">
-                    <span class="msgSenderName">${msg.sender}</span>
-                    <span class="msgTime">${msg.timestamp}</span>
-                </div>
-            <span class="msgContent">${msg.text}</span>
-            </div>
-`
-    }
-    else {
-        div.className = "systemMessageDiv";
-        div.innerHTML = `
-        <span class="chatSysMsg">${msg.text}</span>`
-    }
+    const div = messageElement(msg);  // см. XSS выше
     container.appendChild(div);
     if (isAtBottom) {
         container.scrollTop = container.scrollHeight;

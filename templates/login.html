@@ -62,11 +62,12 @@ async function register() {
     const data = await res.json();
     console.log(data);
     if (res.ok) {
-        errorBox.style.display = "none";
-        window.location.href = "/";
+        // ОШИБКА: после регистрации не выполнялся вход. ИСПРАВЛЕНО.
+        await login();
     } else {
         errorBox.style.display = "block";
-        errorBox.textContent = data.error;
+        // ОШИБКА: читалось data.error, а сервер присылает message. ИСПРАВЛЕНО.
+        errorBox.textContent = data.message;
     }
 }
 </script>
